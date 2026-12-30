@@ -1,14 +1,18 @@
 package com.workshop.ordenes.application.service;
 
 import com.workshop.ordenes.application.output.port.CatalogOutputPort;
+import com.workshop.ordenes.domain.Customer;
 import com.workshop.ordenes.domain.Order;
 import com.workshop.ordenes.domain.OrderItem;
 import com.workshop.ordenes.domain.OrderSummary;
 import com.workshop.ordenes.domain.OrderSummaryLine;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -34,12 +38,18 @@ public class OrderSummaryAssembler {
     public Mono<OrderSummary> assemble(Order order) {
         // TODO Paso 4: combinar con Mono.zip(resolveCustomerName(...), <lineas>) y luego .map(buildSummary(...)).
         // Pista para las lineas: Flux.fromIterable(order.getItems()).concatMap(this::buildSummaryLine).collectList()
-        throw new UnsupportedOperationException("TODO Paso 4: assemble");
+        return Mono.zip(
+            resolveCustomerName(order.getCustomerId()), 
+            Flux.fromIterable(order.getItems()).concatMap(this::buildSummaryLine).collectList())
+                .map(tuple -> buildSummary(order, tuple.getT1(), tuple.getT2())
+            );
     }
 
     /** TODO Paso 4: catalogOutputPort.findCustomerById(...).map(Customer::getName).defaultIfEmpty(customerId). */
     private Mono<String> resolveCustomerName(String customerId) {
-        throw new UnsupportedOperationException("TODO Paso 4: resolveCustomerName");
+        return catalogOutputPort.findCustomerById(customerId)
+                .map(Customer::getName)
+                .defaultIfEmpty(customerId);
     }
 
     /**
@@ -47,11 +57,30 @@ public class OrderSummaryAssembler {
      * subtotal = price.multiply(BigDecimal.valueOf(quantity)); defaultIfEmpty(linea con productId y subtotal cero).
      */
     private Mono<OrderSummaryLine> buildSummaryLine(OrderItem item) {
-        throw new UnsupportedOperationException("TODO Paso 4: buildSummaryLine");
+        return catalogOutputPort.findProductById(item.getProductId())
+                .map(product -> OrderSummaryLine.builder()
+                        .name(product.getName())
+                        .quantity(item.getQuantity())
+                        .subtotal(product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                        .build())
+                .defaultIfEmpty(OrderSummaryLine.builder()
+                        .name(item.getProductId())
+                        .quantity(item.getQuantity())
+                        .subtotal(BigDecimal.ZERO)
+                        .build());
     }
 
     /** TODO Paso 4: sumar los subtotales (reduce con BigDecimal.ZERO) y armar el OrderSummary con su builder. */
     private OrderSummary buildSummary(Order order, String customerName, List<OrderSummaryLine> lines) {
-        throw new UnsupportedOperationException("TODO Paso 4: buildSummary");
+        return OrderSummary.builder()
+                .orderId(order.getId())
+                .customerId(order.getCustomerId())
+                .customerName(customerName)
+                .items(lines)
+                .total(lines.stream()
+                        .map(OrderSummaryLine::getSubtotal)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add))
+                .status(order.getStatus())
+                .build();
     }
 }

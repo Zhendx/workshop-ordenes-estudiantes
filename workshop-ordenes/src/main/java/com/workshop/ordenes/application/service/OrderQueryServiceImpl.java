@@ -34,24 +34,24 @@ public class OrderQueryServiceImpl implements OrderQueryInputPort {
     @Override
     public Mono<Order> getOrderById(String orderId) {
         // TODO Paso 3
-        throw new UnsupportedOperationException("TODO Paso 3: getOrderById");
+        return orderOutputPort.findOrderById(orderId);
     }
 
     @Override
     public Mono<OrderSummary> getOrderSummaryById(String orderId) {
         // TODO Paso 3
-        throw new UnsupportedOperationException("TODO Paso 3: getOrderSummaryById");
+        return orderSummaryOutputPort.findSummaryByOrderId(orderId);
     }
 
     @Override
     public Flux<OrderSummary> getOrderSummariesByCustomer(String customerId) {
         // TODO Paso 3
-        throw new UnsupportedOperationException("TODO Paso 3: getOrderSummariesByCustomer");
+        return orderSummaryOutputPort.findSummariesByCustomerId(customerId);
     }
 
     @Override
     public Mono<CustomerStats> getCustomerStats(String customerId) {
         // TODO Paso 3
-        throw new UnsupportedOperationException("TODO Paso 3: getCustomerStats");
+        return customerStatsOutputPort.findStatsByCustomerId(customerId);
     }
 }
